@@ -2,18 +2,19 @@ package main
 
 import (
 	"database/sql"
+	"fmt"
 
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 )
 
-type Product struct {
+type Product struct { //Define o tipo do produto
 	ID    string
 	Name  string
 	Price float64
 }
 
-func NewProduct(name string, price float64) *Product {
+func NewProduct(name string, price float64) *Product { //Construtor do produto
 	return &Product{
 		ID:    uuid.New().String(),
 		Name:  name,
@@ -22,18 +23,30 @@ func NewProduct(name string, price float64) *Product {
 }
 
 func main() {
-	//conexao com banco de dados
+	//Conexao com banco de dados
 	db, err := sql.Open("mysql", "root:admin@tcp(localhost:3306)/full_cycle")
 	if err != nil {
 		panic(err)
 	}
 	defer db.Close()
 
-	product := NewProduct("Notebook", 5000)
+	product := NewProduct("Notebook", 5000) //Cria um novo produto
 	err = insertProduct(db, product)
 	if err != nil {
 		panic(err)
 	}
+
+	product.Price = 4500            //Atualiza o preco do produto
+	err = upateProduct(db, product) //Atualiza o produto no banco de dados
+	if err != nil {
+		panic(err)
+	}
+
+	p, err := selectProduct(db, product.ID) //Seleciona o produto do banco de dados
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("Product: %s, Price: %.2f\n", p.Name, p.Price)
 
 }
 
@@ -63,4 +76,19 @@ func upateProduct(db *sql.DB, product *Product) error {
 	}
 
 	return nil
+}
+
+func selectProduct(db *sql.DB, id string) (*Product, error) {
+	stmt, err := db.Prepare("SELECT id, name, price FROM products WHERE id = ?")
+	if err != nil {
+		return nil, err
+	}
+	defer stmt.Close()
+
+	var p Product
+	err = stmt.QueryRow(id).Scan(&p.ID, &p.Name, &p.Price)
+	if err != nil {
+		return nil, err
+	}
+	return &p, nil
 }
