@@ -2,7 +2,6 @@ package main
 
 import (
 	"database/sql"
-	"fmt"
 
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
@@ -30,7 +29,7 @@ func main() {
 	}
 	defer db.Close()
 
-	product := NewProduct("Notebook", 5000) //Cria um novo produto
+	product := NewProduct("Computador", 5000) //Cria um novo produto
 	err = insertProduct(db, product)
 	if err != nil {
 		panic(err)
@@ -42,11 +41,19 @@ func main() {
 		panic(err)
 	}
 
-	p, err := selectProduct(db, product.ID) //Seleciona o produto do banco de dados
+	//p, err := selectProduct(db, product.ID) //Seleciona o produto do banco de dados
+	//if err != nil {
+	//	panic(err)
+	//}
+	//fmt.Printf("Product: %s, Price: %.2f\n", p.Name, p.Price)
+
+	products, err := selectAllProducts(db) //Seleciona todos os produtos do banco de dados
 	if err != nil {
 		panic(err)
 	}
-	fmt.Printf("Product: %s, Price: %.2f\n", p.Name, p.Price)
+	for _, p := range products {
+		println(p.Name)
+	}
 
 }
 
@@ -91,4 +98,23 @@ func selectProduct(db *sql.DB, id string) (*Product, error) {
 		return nil, err
 	}
 	return &p, nil
+}
+
+func selectAllProducts(db *sql.DB) ([]Product, error) {
+	rows, err := db.Query("SELECT id, name, price FROM products")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var products []Product
+	for rows.Next() {
+		var p Product
+		err := rows.Scan(&p.ID, &p.Name, &p.Price)
+		if err != nil {
+			return nil, err
+		}
+		products = append(products, p)
+	}
+	return products, nil
 }
